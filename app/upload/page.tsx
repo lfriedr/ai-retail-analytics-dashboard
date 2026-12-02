@@ -116,7 +116,7 @@ export default function UploadPage() {
         router.push('/dashboard')
       } else {
         const data = await res.json()
-        alert(`Demo failed: ${data.error}`)
+        alert(`Demo failed: ${data.error}${data.details ? `\n\n${data.details}` : ''}`)
       }
     } catch {
       alert('Network error loading demo data')

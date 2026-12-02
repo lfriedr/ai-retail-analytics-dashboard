@@ -3,6 +3,7 @@
 // fetches the data from Supabase, and streams Claude's answer back.
 import Anthropic from '@anthropic-ai/sdk'
 import { supabase } from '../../lib/supabase'
+import { checkAiRateLimit } from '../../lib/rateLimit'
 
 const anthropic = new Anthropic()
 
@@ -11,6 +12,15 @@ export async function POST(request: Request) {
 
   if (!question?.trim()) {
     return Response.json({ error: 'No question provided' }, { status: 400 })
+  }
+
+  // Keep questions short so one request can't send a huge prompt
+  if (typeof question !== 'string' || question.length > 500) {
+    return Response.json({ error: 'Question is too long (max 500 characters)' }, { status: 400 })
+  }
+
+  if (typeof session_id !== 'string' || !session_id || session_id.length > 100) {
+    return Response.json({ error: 'Invalid session_id' }, { status: 400 })
   }
 
   const { data, error } = await supabase
@@ -28,6 +38,10 @@ export async function POST(request: Request) {
       `${r.date},${r.product},${r.brand},${r.category},${r.units},${r.revenue}`
     ),
   ].join('\n')
+
+  // Stop here if this visitor has used up their AI requests for the day
+  const limited = await checkAiRateLimit(request, session_id)
+  if (limited) return limited
 
   const stream = new ReadableStream({
     async start(controller) {

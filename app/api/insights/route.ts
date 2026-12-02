@@ -3,12 +3,17 @@
 // and streams back structured business insights.
 import Anthropic from '@anthropic-ai/sdk'
 import { supabase } from '../../lib/supabase'
+import { checkAiRateLimit } from '../../lib/rateLimit'
 
 // Initialize the Anthropic client — reads ANTHROPIC_API_KEY from .env.local
 const anthropic = new Anthropic()
 
 export async function POST(request: Request) {
   const { session_id } = await request.json()
+
+  if (typeof session_id !== 'string' || !session_id || session_id.length > 100) {
+    return Response.json({ error: 'Invalid session_id' }, { status: 400 })
+  }
 
   const { data, error } = await supabase
     .from('sales')
@@ -27,6 +32,10 @@ export async function POST(request: Request) {
       `${r.date},${r.product},${r.brand},${r.category},${r.units},${r.revenue}`
     ),
   ].join('\n')
+
+  // Stop here if this visitor has used up their AI requests for the day
+  const limited = await checkAiRateLimit(request, session_id)
+  if (limited) return limited
 
   // Use the Vercel streaming response pattern.
   // ReadableStream lets us push Claude's output to the browser token by token

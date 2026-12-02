@@ -52,6 +52,7 @@ export async function POST(request: Request) {
     .eq('session_id', session_id)
 
   if (deleteError) {
+    console.error('Supabase delete error:', JSON.stringify(deleteError, null, 2))
     return Response.json(
       { error: 'Failed to clear existing data', details: deleteError.message },
       { status: 500 }

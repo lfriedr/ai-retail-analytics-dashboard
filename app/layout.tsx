@@ -29,8 +29,8 @@ export default function RootLayout({
   children: React.ReactNode
 }) {
   return (
-    <html lang="en" className={`${geistSans.variable} ${geistMono.variable}`}>
-      <body className="flex min-h-screen text-zinc-900" style={{ backgroundColor: '#1A1A19' }}>
+    <html lang="en" suppressHydrationWarning className={`${geistSans.variable} ${geistMono.variable}`}>
+      <body suppressHydrationWarning className="flex min-h-screen text-zinc-900" style={{ backgroundColor: '#1A1A19' }}>
         {/* Sidebar stays fixed on the left on every page */}
         <Sidebar />
 
